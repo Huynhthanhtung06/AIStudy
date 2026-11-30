@@ -1,7 +1,6 @@
 package com.aistudy.aistudy.ask
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -28,9 +27,11 @@ import com.aistudy.aistudy.R
 import com.aistudy.aistudy.answer.AnswerActivity
 import com.aistudy.aistudy.auth.LoginActivity
 import com.aistudy.aistudy.database.AppDatabase
+import com.aistudy.aistudy.database.Profile
 import com.aistudy.aistudy.database.QuestionAnswer
 import com.aistudy.aistudy.xp.XpRules
 import com.google.android.material.button.MaterialButton
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -45,8 +46,51 @@ class AskFragment : Fragment() {
         private const val TAG = "AskFragment"
 
         private fun maskKey(key: String): String {
-            if (key.length <= 8) return "****"
-            return key.take(4) + "..." + key.takeLast(4)
+            return if (key.length > 8) "${key.substring(0, 4)}...${key.substring(key.length - 4)}" else "***"
+        }
+
+        private fun truncate(text: String, max: Int = 100): String {
+            return if (text.length > max) "${text.substring(0, max)}..." else text
+        }
+
+        private fun buildPrompt(question: String, level: String?, style: String?): String {
+            val levelText = when (level) {
+                "junior" -> "middle school student (Grades 6-9)"
+                "uni" -> "university student"
+                else -> "high school student (Grades 10-12)"
+            }
+            val styleText = when (style) {
+                "short" -> "Give a concise, quick answer with fewer words."
+                "detailed" -> "Give an in-depth answer with examples and thorough explanations."
+                else -> "Give a step by step explanation, with clear steps and one main idea each."
+            }
+            return "You are AI Study Mentor, a study tutor in English for a $levelText.\n" +
+                styleText + "\n" +
+                "Always answer in English. Put math formulas in the \"expr\" field of the matching step.\n" +
+                "Classify the subject correctly (math/science/code/history/language/other).\n" +
+                "Also rate difficulty as easy, medium, or hard for this student.\n" +
+                "If an image is attached, read the problem from the image carefully.\n\n" +
+                "Return ONLY valid JSON (no markdown) with this structure:\n" +
+                "{\n" +
+                "  \"subject\": \"math|science|code|history|language|other\",\n" +
+                "  \"difficulty\": \"easy|medium|hard\",\n" +
+                "  \"steps\": [{\"title\": \"optional\", \"body\": \"required\", \"expr\": \"optional\"}],\n" +
+                "  \"finalAnswer\": \"string\"\n" +
+                "}\n\n" +
+                "Question: " + question
+        }
+
+        private fun extractJson(raw: String): String {
+            var text = raw.trim()
+            if (text.startsWith("```json")) {
+                text = text.removePrefix("```json").trim()
+            } else if (text.startsWith("```")) {
+                text = text.removePrefix("```").trim()
+            }
+            if (text.endsWith("```")) {
+                text = text.removeSuffix("```").trim()
+            }
+            return text
         }
 
         private fun isValidSubject(subject: String): Boolean {
@@ -87,8 +131,6 @@ class AskFragment : Fragment() {
     private lateinit var layoutImagePreview: LinearLayout
     private lateinit var imgPreview: ImageView
 
-    private var executor: ExecutorService? = null
-
     private var selectedImageFile: File? = null
     private var selectedMimeType: String? = null
     private var cameraUri: Uri? = null
@@ -98,6 +140,8 @@ class AskFragment : Fragment() {
     private lateinit var requestGalleryPermission: ActivityResultLauncher<String>
     private lateinit var takePicture: ActivityResultLauncher<Uri>
     private lateinit var pickImage: ActivityResultLauncher<String>
+
+    private var executor: ExecutorService? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -171,7 +215,7 @@ class AskFragment : Fragment() {
         imgPreview = view.findViewById(R.id.img_preview)
         executor = Executors.newSingleThreadExecutor()
 
-        btnSend.setOnClickListener { sendQuestion() }
+        btnSend.setOnClickListener { submitQuestion() }
         btnCamera.setOnClickListener { ensureCameraPermission() }
         btnGallery.setOnClickListener { ensureGalleryPermission() }
         view.findViewById<View>(R.id.btn_remove_image).setOnClickListener { clearSelectedImage() }
@@ -188,6 +232,12 @@ class AskFragment : Fragment() {
         view.findViewById<View>(R.id.btn_suggestion_4).setOnClickListener {
             editQuestion.setText(getString(R.string.ask_suggestion_4))
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        executor?.shutdown()
+        executor = null
     }
 
     private fun ensureCameraPermission() {
@@ -285,13 +335,15 @@ class AskFragment : Fragment() {
         layoutImagePreview.visibility = View.GONE
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        executor?.shutdown()
-        executor = null
+    private fun setLoading(loading: Boolean) {
+        btnSend.isEnabled = !loading
+        btnCamera.isEnabled = !loading
+        btnGallery.isEnabled = !loading
+        btnSend.setText(if (loading) R.string.ask_sending else R.string.ask_send)
+        progressLoading.visibility = if (loading) View.VISIBLE else View.GONE
     }
 
-    private fun sendQuestion() {
+    private fun submitQuestion() {
         var question = editQuestion.text.toString().trim()
         val hasImage = selectedImageFile?.exists() == true
         if (TextUtils.isEmpty(question) && !hasImage) {
@@ -303,29 +355,28 @@ class AskFragment : Fragment() {
         }
 
         val apiKey = BuildConfig.GEMINI_API_KEY
-        if (apiKey.isBlank() || apiKey == "YOUR_REAL_GEMINI_API_KEY") {
-            Log.e(TAG, "submit blocked: api key missing or placeholder")
-            Toast.makeText(requireContext(), R.string.ask_error_api_key, Toast.LENGTH_LONG).show()
+        if (apiKey.isEmpty() || apiKey.startsWith("YOUR_")) {
+            Log.w(TAG, "submit blocked: api key missing or placeholder")
+            Toast.makeText(requireContext(), R.string.ask_error_key, Toast.LENGTH_LONG).show()
             return
         }
 
+        val activity = requireActivity()
+        val userId = activity.getSharedPreferences(LoginActivity.PREFS_AUTH, android.content.Context.MODE_PRIVATE)
+            .getLong(LoginActivity.KEY_USER_ID, -1)
+        if (userId == -1L) return
+
+        val db = AppDatabase.getInstance(activity)
+        val profile = db.profileDao().getByUserId(userId) ?: Profile().apply { this.userId = userId }
+        val prompt = buildPrompt(question, profile.level, profile.style)
+
+        setLoading(true)
         Log.d(
             TAG, "submit start questionLength=${question.length}" +
                 " hasImage=$hasImage" +
-                " apiKey=${maskKey(apiKey)}"
+                " apiKey=${maskKey(BuildConfig.GEMINI_API_KEY)}"
         )
-        setLoading(true)
 
-        val context = requireContext()
-        val prefs = context.getSharedPreferences(LoginActivity.PREFS_AUTH, Context.MODE_PRIVATE)
-        val userId = prefs.getLong(LoginActivity.KEY_USER_ID, -1)
-
-        val profileDao = AppDatabase.getInstance(context).profileDao()
-        val profile = profileDao.getByUserId(userId)
-        val level = profile?.level ?: "high"
-        val style = profile?.style ?: "stepwise"
-
-        val prompt = buildPrompt(question, level, style)
         val questionFinal = question
         val imageFile = selectedImageFile
         val mimeType = selectedMimeType
@@ -355,8 +406,10 @@ class AskFragment : Fragment() {
 
                 Log.d(TAG, "calling Gemini...")
                 val rawResponse = GeminiClient.ask(apiKey, prompt, imageBase64, mime)
-                val jsonStr = extractJson(rawResponse)
-                val jsonObj = JSONObject(jsonStr)
+                Log.d(TAG, "raw response preview: ${truncate(rawResponse, 200)}")
+
+                val jsonText = extractJson(rawResponse)
+                val jsonObj = JSONObject(jsonText)
 
                 var subject = jsonObj.optString("subject", "other")
                 if (!isValidSubject(subject)) {
@@ -369,12 +422,12 @@ class AskFragment : Fragment() {
                     difficulty = "medium"
                 }
 
-                val stepsArray = jsonObj.optJSONArray("steps")
+                val stepsArray = jsonObj.optJSONArray("steps") ?: JSONArray()
                 val finalAnswer = jsonObj.optString("finalAnswer", "")
 
                 Log.d(
                     TAG, "parsed subject=$subject difficulty=$difficulty" +
-                        " steps=${stepsArray?.length() ?: 0}" +
+                        " steps=${stepsArray.length()}" +
                         " finalAnswerLength=${finalAnswer.length}"
                 )
 
@@ -382,9 +435,8 @@ class AskFragment : Fragment() {
                     this.userId = userId
                     this.subject = subject
                     this.question = questionFinal
-                    this.steps = stepsArray?.toString() ?: "[]"
+                    this.steps = stepsArray.toString()
                     this.finalAnswer = finalAnswer
-                    this.starred = false
                     this.createdAt = System.currentTimeMillis()
                     this.difficulty = difficulty
                     this.extrasJson = null
@@ -393,85 +445,31 @@ class AskFragment : Fragment() {
                     this.reviewedSeconds = 0
                 }
 
-                val qaDao = AppDatabase.getInstance(context).questionAnswerDao()
-                val qaId = qaDao.insert(qa)
-                Log.d(TAG, "saved qaId=$qaId imagePath=$imagePath")
-
+                val qaId = db.questionAnswerDao().insert(qa)
                 if (profile != null) {
-                    XpRules.recordDailyActivity(profile, profileDao)
-                    XpRules.addXp(profile, profileDao, XpRules.ASK)
+                    XpRules.recordDailyActivity(profile, db.profileDao())
+                    XpRules.addXp(profile, db.profileDao(), XpRules.ASK)
                     Log.d(TAG, "xp updated to ${profile.xp}")
                 }
 
-                activity?.runOnUiThread {
-                    if (isAdded) {
-                        setLoading(false)
-                        clearSelectedImage()
-                        editQuestion.setText("")
-                        val intent = Intent(context, AnswerActivity::class.java).apply {
-                            putExtra(AnswerActivity.EXTRA_QA_ID, qaId)
-                        }
-                        startActivity(intent)
+                Log.d(TAG, "saved qaId=$qaId imagePath=$imagePath")
+
+                activity.runOnUiThread {
+                    setLoading(false)
+                    clearSelectedImage()
+                    editQuestion.setText("")
+                    val intent = Intent(activity, AnswerActivity::class.java).apply {
+                        putExtra(AnswerActivity.EXTRA_QA_ID, qaId)
                     }
+                    startActivity(intent)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "submit failed", e)
-                activity?.runOnUiThread {
-                    if (isAdded) {
-                        setLoading(false)
-                        Toast.makeText(context, R.string.ask_error_failed, Toast.LENGTH_SHORT).show()
-                    }
+                activity.runOnUiThread {
+                    setLoading(false)
+                    Toast.makeText(activity, R.string.ask_error_network, Toast.LENGTH_LONG).show()
                 }
             }
         }
-    }
-
-    private fun setLoading(loading: Boolean) {
-        btnSend.isEnabled = !loading
-        btnCamera.isEnabled = !loading
-        btnGallery.isEnabled = !loading
-        btnSend.setText(if (loading) R.string.ask_sending else R.string.ask_send)
-        progressLoading.visibility = if (loading) View.VISIBLE else View.GONE
-    }
-
-    private fun buildPrompt(question: String, level: String, style: String): String {
-        val levelText = when (level) {
-            "junior" -> "middle school level"
-            "uni" -> "university level"
-            else -> "high school level"
-        }
-        val styleText = when (style) {
-            "short" -> "concise and quick answer"
-            "detailed" -> "in-depth with detailed explanation"
-            else -> "clear step by step solution"
-        }
-
-        return "You are AI Study Mentor, a study tutor in English for a $levelText.\n" +
-            styleText + "\n" +
-            "Always answer in English. Put math formulas in the \"expr\" field of the matching step.\n" +
-            "Classify the subject correctly (math/science/code/history/language/other).\n" +
-            "Also rate difficulty as easy, medium, or hard for this student.\n" +
-            "If an image is attached, read the problem from the image carefully.\n\n" +
-            "Return ONLY valid JSON (no markdown) with this structure:\n" +
-            "{\n" +
-            "  \"subject\": \"math|science|code|history|language|other\",\n" +
-            "  \"difficulty\": \"easy|medium|hard\",\n" +
-            "  \"steps\": [{\"title\": \"optional\", \"body\": \"required\", \"expr\": \"optional\"}],\n" +
-            "  \"finalAnswer\": \"string\"\n" +
-            "}\n\n" +
-            "Question: " + question
-    }
-
-    private fun extractJson(raw: String): String {
-        var text = raw.trim()
-        if (text.startsWith("```json")) {
-            text = text.removePrefix("```json")
-        } else if (text.startsWith("```")) {
-            text = text.removePrefix("```")
-        }
-        if (text.endsWith("```")) {
-            text = text.removeSuffix("```")
-        }
-        return text.trim()
     }
 }

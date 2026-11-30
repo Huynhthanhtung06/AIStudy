@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home_title">Home</string>
+    <string name="nav_ask_title">Ask AI</string>
+    <string name="nav_history_title">Library</string>
+    <string name="nav_progress_title">Progress</string>
+
+    <string name="settings_title">Study Preferences</string>
+    <string name="settings_subtitle">Personalize how AI Study Mentor explains answers</string>
+    <string name="settings_level_label">Study level</string>
+    <string name="settings_style_label">Explanation style</string>
+    <string name="settings_subjects_label">Focus subjects</string>
+    <string name="settings_save">Save preferences</string>
+    <string name="settings_saved">Preferences saved</string>
+    <string name="settings_button">Settings</string>
+
+    <string name="history_empty_cta">Ask your first question</string>
+    <string name="history_clear_search">Clear search</string>
+    <string name="home_recent_open">View solution</string>
+    <string name="home_ask_card_title">AI Study Mentor</string>
+    <string name="home_ask_card_desc">Snap a problem or ask anything for instant step-by-step help</string>
+    <string name="home_subject_practice">Practice</string>
+    <string name="ask_subtitle">Type a problem or attach a photo for step-by-step help</string>
+    <string name="ask_loading_hint">AI Mentor is analyzing your question…</string>
+    <string name="quiz_loading_hint">Building personalized practice questions…</string>
+    <string name="quiz_result_subtitle">Great effort! Keep practicing to build mastery.</string>
+</resources>

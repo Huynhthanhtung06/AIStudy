@@ -329,7 +329,7 @@ class QuizActivity : AppCompatActivity() {
                     rb.setPadding(8, 16, 8, 16)
                     groupOptions.addView(rb)
                 }
-            } catch (ignored: Exception) {
+            } catch (e: Exception) {
             }
         } else {
             groupOptions.visibility = View.GONE

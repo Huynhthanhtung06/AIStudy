@@ -121,8 +121,8 @@ class AnswerActivity : AppCompatActivity() {
         btnFollowups = findViewById(R.id.btn_followups)
         tvExtras = findViewById(R.id.tv_extras)
         progressExtras = findViewById(R.id.progress_extras)
-        btnMarkReviewed = findViewById(R.id.btn_mark_reviewed)
         val btnPractice = findViewById<MaterialButton>(R.id.btn_practice)
+        btnMarkReviewed = findViewById(R.id.btn_mark_reviewed)
 
         btnBack.setOnClickListener { finish() }
         tvSubject.text = subjectLabel(item.subject)
@@ -258,7 +258,7 @@ class AnswerActivity : AppCompatActivity() {
         if (TextUtils.isEmpty(BuildConfig.GEMINI_API_KEY) ||
             "YOUR_KEY_HERE" == BuildConfig.GEMINI_API_KEY
         ) {
-            Toast.makeText(this, R.string.ask_no_api_key, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.ask_error_key, Toast.LENGTH_LONG).show()
             return
         }
         val item = qa ?: return

@@ -1,6 +1,5 @@
 package com.aistudy.aistudy.notify
 
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -30,7 +29,6 @@ object NotificationHelper {
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }
 
-    @SuppressLint("MissingPermission")
     fun show(
         context: Context,
         notificationId: Int,
