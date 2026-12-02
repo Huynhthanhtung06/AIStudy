@@ -14,4 +14,6 @@
     <dimen name="auth_input_radius">12dp</dimen>
     <dimen name="auth_input_padding_horizontal">14dp</dimen>
     <dimen name="auth_toggle_margin_top">20dp</dimen>
+
+    <dimen name="radius_card">16dp</dimen>
 </resources>

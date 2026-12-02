@@ -3,25 +3,75 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="auth_background">#F9FAFC</color>
-    <color name="auth_surface">#F9FAFC</color>
-    <color name="auth_shell_outer">#F4F4F5</color>
-    <color name="auth_foreground">#1C1F28</color>
-    <color name="auth_card">#F2F4F7</color>
-    <color name="auth_muted_foreground">#6E7583</color>
-    <color name="auth_brand">#3B9E74</color>
-    <color name="auth_brand_soft">#1A3B9E74</color>
-    <color name="auth_brand_ring">#4D3B9E74</color>
-    <color name="auth_primary_foreground">#F8FDFA</color>
-    <color name="auth_input_ring">#0D000000</color>
-    <color name="auth_input_ring_focus">#663B9E74</color>
-    <color name="auth_shell_ring">#0D000000</color>
+    <!-- Midnight Blue - Premium Dark Palette -->
+    <color name="brand_primary">#38BDF8</color>
+    <color name="brand_primary_pressed">#0EA5E9</color>
+    <color name="brand_primary_deep">#2563EB</color>
+    <color name="brand_primary_soft">#1E38BDF8</color>
+    <color name="brand_primary_ring">#6638BDF8</color>
+    <color name="brand_secondary">#818CF8</color>
+    <color name="brand_secondary_soft">#1E818CF8</color>
 
-    <color name="streak">#E67E22</color>
-    <color name="streak_soft">#FDF0E4</color>
-    <color name="xp_track">#E8EAED</color>
+    <!-- Midnight Surfaces & Text -->
+    <color name="bg_canvas">#070D1A</color>
+    <color name="bg_canvas_bottom">#0B1528</color>
+    <color name="surface_card">#101B33</color>
+    <color name="surface_card_elevated">#162442</color>
+    <color name="surface_subtle">#0B1325</color>
+    <color name="surface_nav">#0A1222</color>
+    <color name="surface_hero_start">#162B54</color>
+    <color name="surface_hero_end">#0D1830</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_tertiary">#64748B</color>
+    <color name="divider_hairline">#1E2E4D</color>
+    <color name="card_stroke">#223559</color>
 
-    <color name="theme_default_bg">#F9FAFC</color>
-    <color name="theme_night_bg">#1C1F28</color>
-    <color name="theme_pastel_bg">#F3E8FF</color>
+    <!-- Status & Gamification -->
+    <color name="status_success">#34D399</color>
+    <color name="status_success_soft">#1A34D399</color>
+    <color name="status_error">#FB7185</color>
+    <color name="status_error_soft">#1AFB7185</color>
+    <color name="status_warning">#FBBF24</color>
+    <color name="status_warning_soft">#1AFBBF24</color>
+
+    <!-- Subject Accents -->
+    <color name="subject_math_fg">#38BDF8</color>
+    <color name="subject_math_soft">#1F38BDF8</color>
+    <color name="subject_science_fg">#818CF8</color>
+    <color name="subject_science_soft">#1F818CF8</color>
+    <color name="subject_code_fg">#34D399</color>
+    <color name="subject_code_soft">#1F34D399</color>
+    <color name="subject_history_fg">#FBBF24</color>
+    <color name="subject_history_soft">#1FFBBF24</color>
+    <color name="subject_language_fg">#F472B6</color>
+    <color name="subject_language_soft">#1FF472B6</color>
+
+    <!-- Backward-Compatible Semantic Mappings (Midnight Dark) -->
+    <color name="auth_background">#070D1A</color>
+    <color name="auth_surface">#070D1A</color>
+    <color name="auth_shell_outer">#050A14</color>
+    <color name="auth_foreground">#F8FAFC</color>
+    <color name="auth_card">#101B33</color>
+    <color name="auth_muted_foreground">#94A3B8</color>
+    <color name="auth_brand">#38BDF8</color>
+    <color name="auth_brand_soft">#1E38BDF8</color>
+    <color name="auth_brand_ring">#6638BDF8</color>
+    <color name="auth_primary_foreground">#061224</color>
+    <color name="auth_input_ring">#223559</color>
+    <color name="auth_input_ring_focus">#38BDF8</color>
+    <color name="auth_shell_ring">#1E2E4D</color>
+
+    <color name="streak">#F59E0B</color>
+    <color name="streak_soft">#26F59E0B</color>
+    <color name="xp_track">#172542</color>
+
+    <!-- Unlockable Themes (All High-Contrast Midnight Variants) -->
+    <color name="theme_default_bg">#070D1A</color>
+    <color name="theme_night_bg">#04070F</color>
+    <color name="theme_night_card">#0D1629</color>
+    <color name="theme_night_stroke">#1C2B47</color>
+    <color name="theme_night_text">#F8FAFC</color>
+    <color name="theme_night_muted">#94A3B8</color>
+    <color name="theme_pastel_bg">#11132E</color>
 </resources>
