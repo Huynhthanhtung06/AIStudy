@@ -9,10 +9,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 
+class GeminiQuotaExceededException(message: String) : Exception(message)
+
 object GeminiClient {
 
     private const val TAG = "GeminiClient"
-    private const val MODEL = "gemini-3.5-flash"
+    private const val MODEL = "gemini-3.5-flash-lite"
 
     fun ask(apiKey: String, prompt: String): String {
         return ask(apiKey, prompt, null, null)
@@ -77,6 +79,9 @@ object GeminiClient {
         val responseBody = sb.toString()
         if (code < 200 || code >= 300) {
             Log.e(TAG, "request failed httpCode=$code body=${truncate(responseBody, 500)}")
+            if (code == 402 || responseBody.contains("RESOURCE_EXHAUSTED") || responseBody.contains("prepayment credits")) {
+                throw GeminiQuotaExceededException("HTTP $code: $responseBody")
+            }
             throw Exception("HTTP $code: $responseBody")
         }
 

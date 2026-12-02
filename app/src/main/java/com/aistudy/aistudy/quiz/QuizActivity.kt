@@ -213,7 +213,15 @@ class QuizActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(this, R.string.quiz_error, Toast.LENGTH_LONG).show()
+                    val errorRes = if (e is com.aistudy.aistudy.ask.GeminiQuotaExceededException ||
+                        e.message?.contains("402") == true ||
+                        e.message?.contains("RESOURCE_EXHAUSTED") == true
+                    ) {
+                        R.string.ask_error_quota
+                    } else {
+                        R.string.quiz_error
+                    }
+                    Toast.makeText(this, errorRes, Toast.LENGTH_LONG).show()
                     finish()
                 }
             }

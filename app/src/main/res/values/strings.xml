@@ -13,6 +13,7 @@
     <string name="ask_error_empty">Please enter a question.</string>
     <string name="ask_error_key">GEMINI_API_KEY is missing or invalid in local.properties.</string>
     <string name="ask_error_network">Could not get AI response. Please check your connection.</string>
+    <string name="ask_error_quota">Gemini API credits depleted or quota exceeded (HTTP 402). Please check your AI Studio billing or API key.</string>
     <string name="ask_camera">Camera</string>
     <string name="ask_gallery">Gallery</string>
     <string name="ask_remove_image">Remove</string>

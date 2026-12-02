@@ -292,7 +292,15 @@ class AnswerActivity : AppCompatActivity() {
                     extrasLoading = false
                     progressExtras.visibility = View.GONE
                     tvExtras.setText(R.string.answer_extras_error)
-                    Toast.makeText(this, R.string.answer_extras_error, Toast.LENGTH_SHORT).show()
+                    val errorRes = if (e is com.aistudy.aistudy.ask.GeminiQuotaExceededException ||
+                        e.message?.contains("402") == true ||
+                        e.message?.contains("RESOURCE_EXHAUSTED") == true
+                    ) {
+                        R.string.ask_error_quota
+                    } else {
+                        R.string.answer_extras_error
+                    }
+                    Toast.makeText(this, errorRes, Toast.LENGTH_SHORT).show()
                 }
             }
         }

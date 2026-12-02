@@ -467,7 +467,15 @@ class AskFragment : Fragment() {
                 Log.e(TAG, "submit failed", e)
                 activity.runOnUiThread {
                     setLoading(false)
-                    Toast.makeText(activity, R.string.ask_error_network, Toast.LENGTH_LONG).show()
+                    val errorRes = if (e is GeminiQuotaExceededException ||
+                        e.message?.contains("402") == true ||
+                        e.message?.contains("RESOURCE_EXHAUSTED") == true
+                    ) {
+                        R.string.ask_error_quota
+                    } else {
+                        R.string.ask_error_network
+                    }
+                    Toast.makeText(activity, errorRes, Toast.LENGTH_LONG).show()
                 }
             }
         }
